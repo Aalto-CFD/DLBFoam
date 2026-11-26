@@ -144,7 +144,7 @@ class ISAT_pyJac
         // 0 -> add (direct integration)
         // 1 -> grow
         // 2 -> retrieve
-        volInternalScalarField tabulationResults_;
+        volInternalScalarField& tabulationResults_;
 
         bool cleaningRequired_;
 
@@ -282,8 +282,6 @@ public:
             const label li,
             const scalar deltaT
         );
-
-        virtual void reset();
 
         virtual bool update();
 };
