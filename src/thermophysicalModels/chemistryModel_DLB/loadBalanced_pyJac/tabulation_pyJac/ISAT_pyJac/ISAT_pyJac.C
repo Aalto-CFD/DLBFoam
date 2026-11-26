@@ -101,23 +101,11 @@ Foam::chemistryTabulationMethods::ISAT_pyJac::ISAT_pyJac
     searchISATCpuTime_(0),
     tabulationResults_
     (
-        IOobject
+        chemistry.mesh().lookupObjectRef<volInternalScalarField>
         (
-            chemistry.thermo().phasePropertyName("TabulationResults"),
-            chemistry.time().name(),
-            chemistry.mesh(),
-            IOobject::NO_READ,
-            IOobject::AUTO_WRITE
-        ),
-        chemistry.mesh(),
-        scalar(0)
+            chemistry.thermo().phasePropertyName("TabulationResults")
+        )
     ),
-    // tabulationResults_( // Idea: take it from parent class (reuse=True)
-    //     chemistry.mesh().lookupObject<volInternalScalarField>(
-    //         "TabulationResults"
-    //     ),
-    //     true
-    // ),
     cleaningRequired_(false)
 {
     if (chemistry_.reduced()) {
@@ -691,17 +679,6 @@ void Foam::chemistryTabulationMethods::ISAT_pyJac::writePerformance()
             << runTime_.userTimeValue()
             << "    " << addNewLeafCpuTime_ << endl;
         addNewLeafCpuTime_ = 0;
-    }
-}
-
-
-void Foam::chemistryTabulationMethods::ISAT_pyJac::reset()
-{
-    ISAT::reset();
-
-    forAll(tabulationResults_, i)
-    {
-        tabulationResults_[i] = 2;
     }
 }
 
