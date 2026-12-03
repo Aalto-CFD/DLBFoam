@@ -128,18 +128,11 @@ ode
 ```
 refmapping
 {
-    active  true;
-
-
-refmapping
-{
     active          true;
     field           Z;
     min             0;
     max             1e-4;
-}
-    tolerance	1e-4;  // field tolerance
-    deltaT	2; // temperature tolerance
+    deltaT          2;      // optional temperature tolerance [K]
 }
 ```
 Reference mapping uses a given field and maps a reference solution to reference
