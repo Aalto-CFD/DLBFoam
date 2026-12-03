@@ -29,11 +29,11 @@ Description
     fuel and the oxidizer. It also outputs the equivalence ratio, calculated
     from the mixture fraction.
 
-    \f
+    \f[
         Z = (beta - beta_0)/(beta_1 - beta_0)
     \f]
     and
-    \f
+    \f[
         phi = max(Z / (1.0 - Z) * AFR_st, 0.0);
     \f]
     with
