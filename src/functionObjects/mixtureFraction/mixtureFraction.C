@@ -182,18 +182,45 @@ bool Foam::functionObjects::mixtureFraction::execute()
     volScalarField& Z = tZ.ref();
     volScalarField& equivalenceRatio = tEquivalenceRatio.ref();
 
-    forAll(Z, celli)
+    // Evaluate Z and the equivalence ratio from the species mass fractions
+    // given by Yi(iField), either for the cells or for a patch
+    const auto evaluate =
+        [&](scalarField& Zf, scalarField& phif, const auto& Yi)
     {
-        scalar beta = 0.0;
-        forAll(Y, iField)
+        forAll(Zf, i)
         {
-            const scalarField& Yi = Y[iField];
-            beta += alpha_[iField] * Yi[celli];
-        }
-        Z[celli] = min(max((beta - beta_[0]) / (beta_[1] - beta_[0]),0.0),1.0);
+            scalar beta = 0.0;
+            forAll(Y, iField)
+            {
+                beta += alpha_[iField] * Yi(iField)[i];
+            }
+            Zf[i] =
+                min(max((beta - beta_[0]) / (beta_[1] - beta_[0]), 0.0), 1.0);
 
-        equivalenceRatio[celli] =
-            max(Z[celli] / ((1.0 - Z[celli]) + SMALL) * AFR_st_, 0.0);
+            phif[i] = max(Zf[i] / ((1.0 - Zf[i]) + SMALL) * AFR_st_, 0.0);
+        }
+    };
+
+    evaluate
+    (
+        Z.primitiveFieldRef(),
+        equivalenceRatio.primitiveFieldRef(),
+        [&](const label iField) -> const scalarField& { return Y[iField]; }
+    );
+
+    // Patches that are not constraint or coupled are of type calculated, for
+    // which correctBoundaryConditions() does nothing, so evaluate them here
+    forAll(Z.boundaryField(), patchi)
+    {
+        evaluate
+        (
+            Z.boundaryFieldRef()[patchi],
+            equivalenceRatio.boundaryFieldRef()[patchi],
+            [&](const label iField) -> const scalarField&
+            {
+                return Y[iField].boundaryField()[patchi];
+            }
+        );
     }
 
     Z.correctBoundaryConditions();
