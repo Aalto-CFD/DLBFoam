@@ -210,12 +210,15 @@ bool Foam::functionObjects::mixtureFraction::execute()
 
     // Patches that are not constraint or coupled are of type calculated, for
     // which correctBoundaryConditions() does nothing, so evaluate them here
-    forAll(Z.boundaryField(), patchi)
+    volScalarField::BoundaryField& Zbf = Z.boundaryFieldRef();
+    volScalarField::BoundaryField& phibf = equivalenceRatio.boundaryFieldRef();
+
+    forAll(Zbf, patchi)
     {
         evaluate
         (
-            Z.boundaryFieldRef()[patchi],
-            equivalenceRatio.boundaryFieldRef()[patchi],
+            Zbf[patchi],
+           phibf[patchi],
             [&](const label iField) -> const scalarField&
             {
                 return Y[iField].boundaryField()[patchi];
