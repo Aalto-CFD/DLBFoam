@@ -183,16 +183,16 @@ bool Foam::functionObjects::mixtureFraction::execute()
     volScalarField& equivalenceRatio = tEquivalenceRatio.ref();
 
     // Evaluate Z and the equivalence ratio from the species mass fractions
-    // given by Yi(iField), either for the cells or for a patch
+    // given by Yi(speciei), either for the cells or for a patch
     const auto evaluate =
         [&](scalarField& Zf, scalarField& phif, const auto& Yi)
     {
         forAll(Zf, i)
         {
             scalar beta = 0.0;
-            forAll(Y, iField)
+            forAll(Y, speciei)
             {
-                beta += alpha_[iField] * Yi(iField)[i];
+                beta += alpha_[speciei] * Yi(speciei)[i];
             }
             Zf[i] =
                 min(max((beta - beta_[0]) / (beta_[1] - beta_[0]), 0.0), 1.0);
@@ -205,7 +205,7 @@ bool Foam::functionObjects::mixtureFraction::execute()
     (
         Z.primitiveFieldRef(),
         equivalenceRatio.primitiveFieldRef(),
-        [&](const label iField) -> const scalarField& { return Y[iField]; }
+        [&](const label speciei) -> const scalarField& { return Y[speciei]; }
     );
 
     // Patches that are not constraint or coupled are of type calculated, for
@@ -219,9 +219,9 @@ bool Foam::functionObjects::mixtureFraction::execute()
         (
             Zbf[patchi],
            phibf[patchi],
-            [&](const label iField) -> const scalarField&
+            [&](const label speciei) -> const scalarField&
             {
-                return Y[iField].boundaryField()[patchi];
+                return Y[speciei].boundaryField()[patchi];
             }
         );
     }
