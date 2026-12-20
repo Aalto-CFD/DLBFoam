@@ -3,6 +3,7 @@ NC='\e[0m' # No Color
 GREEN='\e[1;32m'
 YELLOW='\e[1;33m'
 DARKGRAY='\e[1;30m'
+RED='\e[1;31m'
 
 echo -e "${YELLOW}Validate ISAT-DLBFoam coupling on a chemFoam test:${DARKGRAY}"
 
@@ -10,6 +11,7 @@ echo -e "${YELLOW}Validate ISAT-DLBFoam coupling on a chemFoam test:${DARKGRAY}"
 . $WM_PROJECT_DIR/bin/tools/RunFunctions
 
 # Redirect all output to /dev/null
+exec 3>&1 4>&2
 exec > /dev/null 2>&1
 
 rm -rf gri
@@ -29,7 +31,7 @@ cd gri
 
     # Test standard implementation
     runApplication -s standard chemFoam
-    mv chemFoam.out chemFoam_standard.out
+    cp chemFoam.out chemFoam_standard.out
     (cd validation && ./Allrun $*)
     cp validation/OF_vs_CHEMKINII.eps OF_vs_CHEMKINII_standard.eps
 
@@ -41,21 +43,38 @@ cd gri
     foamDictionary -entry refmapping/active -add false constant/chemistryProperties
 
     foamDictionary -entry type -add loadBalanced constant/chemistryProperties
+    rm -f chemFoam.out
     runApplication -s DLB chemFoam
-    mv chemFoam.out chemFoam_DLB.out
+    cp chemFoam.out chemFoam_DLB.out
     (cd validation && ./Allrun $*)
     cp validation/OF_vs_CHEMKINII.eps OF_vs_CHEMKINII_DLB_ISAT.eps
 
     # Re-enable output for the unit test
-    exec > /dev/tty 2>&1
+    exec 1>&3 2>&4
+    exec 3>&- 4>&-
 
     # Unit test to compare outputs
-    if diff chemFoam_standard.out chemFoam_DLB.out > /dev/null ; then
+    status=0
+    for s in standard DLB
+    do
+        if ! grep -q '^End' log.chemFoam.$s \
+            || [ ! -f chemFoam_$s.out ] \
+            || [ "$(grep -vc '^#' chemFoam_$s.out)" -lt 2 ]
+        then
+            echo -e "${RED}FAILED. chemFoam ($s) did not complete.${NC}"
+            status=1
+        fi
+    done
+
+    if [ $status -eq 0 ] && diff chemFoam_standard.out chemFoam_DLB.out > /dev/null
+    then
          echo -e "${GREEN}PASSED.${NC}"
     else
-        echo -e "${RED}FAILED. Check the ISAT-DLBFoam implementation.${NC}"
+        [ $status -eq 0 ] && echo -e "${RED}FAILED. Check the ISAT-DLBFoam implementation.${NC}"
+        status=1
     fi
 
 cd ../
 
-rm -rf gri
+[ $status -eq 0 ] && rm -rf gri
+exit $status
